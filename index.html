@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SIX – Pondy Diaries</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-deep: #0B1A1E;
+      --bg-card: #13282E;
+      --teal-muted: #3B6E78;
+      --peach-sand: #F5C99E;
+      --indigo-card: #2A254B;
+      --cream-ticket: #EAE4DC;
+      --mint-paid: #68C39F;
+      --coral-pending: #F28B72;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-deep);
+      color: #F3EFEA;
+      margin: 0;
+      padding-bottom: 92px;
+      overflow-x: hidden;
+    }
+    .wallet-hero-card {
+      background: linear-gradient(155deg, #3D737D 0%, #244950 100%);
+      border: 1px solid rgba(255,255,255,0.12);
+      border-radius: 26px;
+    }
+    .wallet-stack-dark {
+      background: linear-gradient(160deg, #162B31 0%, #0F2025 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 24px;
+    }
+    .wallet-stack-teal {
+      background: linear-gradient(160deg, #4A7F89 0%, #336068 100%);
+      border: 1px solid rgba(255,255,255,0.14);
+      border-radius: 24px;
+    }
+    .wallet-stack-sand {
+      background: linear-gradient(160deg, #E8DFD5 0%, #D6C9BC 100%);
+      color: #16262B;
+      border-radius: 24px;
+    }
+    .receipt-card {
+      background: linear-gradient(180deg, #162C32 0%, #102126 100%);
+      border: 1px solid rgba(255,255,255,0.1);
+      border-radius: 26px;
+    }
+    .ticket-dashed {
+      border-top: 1.5px dashed rgba(255,255,255,0.16);
+    }
+    .action-circle {
+      width: 52px;
+      height: 52px;
+      border-radius: 9999px;
+      background: #13262B;
+      border: 1px solid rgba(255,255,255,0.12);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #E8F4F6;
+      font-weight: 800;
+      font-size: 13px;
+    }
+    .scroll-hide::-webkit-scrollbar { display: none; }
+    .scroll-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+  </style>
+</head>
+<body>
+
+  <svg id="svg-defs" class="hidden" aria-hidden="true">
+    <defs>
+      <g id="art-card" stroke="#E8F4F6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="6" y="10" width="52" height="34" rx="5" fill="#183238" opacity="0.65"/>
+        <path d="M6 19h52"/>
+        <path d="M14 33h14M40 33h10"/>
+        <path d="M46 8c6-4 14 1 13 8" stroke="#F5C99E"/>
+      </g>
+      <g id="art-voyage" stroke="#E8F4F6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="34" cy="24" r="13" fill="#14292E" opacity="0.55"/>
+        <path d="M21 44c3-7 9-10 13-10s10 3 13 10"/>
+        <path d="M49 14l9 4-9 4-2-4z" fill="#F5C99E" stroke="#14292E"/>
+        <path d="M10 36c5-2 9 2 14 0"/>
+      </g>
+      <g id="art-stay" stroke="#1A2C30" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="10" y="22" width="44" height="22" rx="4" fill="#F5C99E" opacity="0.85"/>
+        <path d="M16 22v-7a6 6 0 0 1 6-6h20a6 6 0 0 1 6 6v7"/>
+        <circle cx="26" cy="33" r="2.2" fill="#1A2C30"/>
+        <circle cx="38" cy="33" r="2.2" fill="#1A2C30"/>
+      </g>
+      <g id="art-receipt" stroke="#E8F4F6" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M18 8h28v40l-4.5-3-4.5 3-5-3-4.5 3-4.5-3-3 3z" fill="#162E34"/>
+        <circle cx="32" cy="22" r="7" stroke="#68C39F"/>
+        <path d="M29 22l2.2 2.2L36 19.5" stroke="#68C39F"/>
+        <path d="M24 34h16M24 39h10" opacity="0.7"/>
+      </g>
+    </defs>
+  </svg>
+
+  <div id="app" class="max-w-xl mx-auto min-h-screen px-4 pt-4">
+    <!-- Top Bar -->
+    <header class="flex items-center justify-between gap-2 mb-4">
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="avatarPickerBtn" onclick="openMemberModal()" class="w-11 h-11 rounded-2xl bg-[#F5C99E] text-[#1A1726] font-extrabold text-sm flex items-center justify-center shrink-0 shadow-md">
+          BH
+        </button>
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-[#9BC0C7] font-semibold">SIX – Pondy Diaries</p>
+          <h1 id="greetingTitle" class="text-lg font-extrabold text-white truncate">Hi, Bhumika</h1>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="openSyncModal()" class="px-3 py-2 rounded-full bg-[#1C353D] border border-white/10 text-xs font-semibold flex items-center gap-1.5 hover:bg-[#24434D]">
+          <span id="syncDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="syncLabel">Local</span>
+        </button>
+        <button onclick="openTripModal()" class="px-3 py-2 rounded-full bg-[#2D2752] border border-white/10 text-xs font-semibold text-[#F5C99E]">
+          Trip
+        </button>
+      </div>
+    </header>
+
+    <!-- Status Banner -->
+    <div id="statusBanner" class="hidden mb-3 px-4 py-2.5 rounded-2xl text-xs font-medium"></div>
+
+    <!-- TAB 1: EXPENSES -->
+    <section id="tab-expenses" class="space-y-4">
+      <!-- Wallet Hero (Reference 1 Style: Teal Balance Card + 4 Circle Actions + Stacked Pocket Cards) -->
+      <div class="space-y-3">
+        <div class="wallet-hero-card p-5 shadow-xl">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <p class="text-xs font-semibold text-[#D6ECF0]">Total Trip Spend</p>
+              <div id="heroTotalSpend" class="text-4xl font-extrabold tracking-tight text-white mt-1">₹18,358</div>
+              <p id="heroSubtext" class="text-[11px] text-[#CFE5EA] mt-1">4 preloaded bills • Split 6 ways</p>
+            </div>
+            <svg width="68" height="50" viewBox="0 0 68 50" class="shrink-0 opacity-95">
+              <use href="#art-card"></use>
+            </svg>
+          </div>
+          <div id="memberStack" class="flex items-center -space-x-2 mt-4"></div>
+        </div>
+
+        <div class="grid grid-cols-4 gap-2 text-center">
+          <button onclick="openExpenseModal()" class="flex flex-col items-center gap-1.5">
+            <span class="action-circle">+</span>
+            <span class="text-[11px] text-[#B8D2D8] font-semibold">Add Bill</span>
+          </button>
+          <button onclick="switchTab('dashboard')" class="flex flex-col items-center gap-1.5">
+            <span class="action-circle">₹</span>
+            <span class="text-[11px] text-[#B8D2D8] font-semibold">Summary</span>
+          </button>
+          <button onclick="openSyncModal()" class="flex flex-col items-center gap-1.5">
+            <span class="action-circle">⇄</span>
+            <span class="text-[11px] text-[#B8D2D8] font-semibold">Sync</span>
+          </button>
+          <button onclick="openTripModal()" class="flex flex-col items-center gap-1.5">
+            <span class="action-circle">✎</span>
+            <span class="text-[11px] text-[#B8D2D8] font-semibold">Trip</span>
+          </button>
+        </div>
+
+        <!-- Stacked Illustrated Pockets (Reference 1 Middle Screen) -->
+        <div class="space-y-2.5">
+          <div class="wallet-stack-dark px-5 py-4 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-[#9BC0C7]">Accommodation (3 splits)</p>
+              <p id="pocketStayTotal" class="text-2xl font-extrabold text-white mt-0.5">₹13,670</p>
+            </div>
+            <svg width="68" height="52" viewBox="0 0 68 52"><use href="#art-voyage"></use></svg>
+          </div>
+          <div class="wallet-stack-teal px-5 py-4 flex items-center justify-between">
+            <div>
+              <p class="text-xs text-[#E5F4F7]">Bus & Travel</p>
+              <p id="pocketTravelTotal" class="text-2xl font-extrabold text-white mt-0.5">₹4,688</p>
+            </div>
+            <svg width="68" height="52" viewBox="0 0 68 52"><use href="#art-receipt"></use></svg>
+          </div>
+          <div class="wallet-stack-sand px-5 py-4 flex items-center justify-between">
+            <div>
+              <p class="text-xs font-semibold text-[#3B4E54]">Pending Reimbursements</p>
+              <p id="pocketPendingTotal" class="text-2xl font-extrabold text-[#14252A] mt-0.5">₹0</p>
+            </div>
+            <svg width="68" height="52" viewBox="0 0 68 52"><use href="#art-stay"></use></svg>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters & Sort -->
+      <div class="flex items-center gap-2 overflow-x-auto scroll-hide pb-1">
+        <select id="filterCategory" onchange="renderExpenses()" class="bg-[#162B31] border border-white/10 rounded-full px-3.5 py-2 text-xs font-semibold text-white outline-none">
+          <option value="ALL">All Categories</option>
+          <option>Bus / Travel</option>
+          <option>Accommodation</option>
+          <option>Scooty Rental</option>
+          <option>Petrol</option>
+          <option>Food</option>
+          <option>Activities</option>
+          <option>Shopping</option>
+          <option>Miscellaneous</option>
+        </select>
+        <select id="filterPayer" onchange="renderExpenses()" class="bg-[#162B31] border border-white/10 rounded-full px-3.5 py-2 text-xs font-semibold text-white outline-none">
+          <option value="ALL">All Payers</option>
+        </select>
+        <select id="sortExpenses" onchange="renderExpenses()" class="bg-[#162B31] border border-white/10 rounded-full px-3.5 py-2 text-xs font-semibold text-white outline-none">
+          <option value="date_desc">Newest First</option>
+          <option value="amount_desc">Highest Amount</option>
+          <option value="amount_asc">Lowest Amount</option>
+        </select>
+      </div>
+
+      <!-- Expense List -->
+      <div id="expensesList" class="space-y-3.5"></div>
+    </section>
+
+    <!-- TAB 2: EXPLORE & ITINERARY -->
+    <section id="tab-explore" class="hidden space-y-4">
+      <div class="flex gap-2 overflow-x-auto scroll-hide pb-1">
+        <button data-sub="places" onclick="setExploreSub('places')" class="explore-sub-btn px-4 py-2 rounded-full text-xs font-bold bg-[#F5C99E] text-[#1A1726] shrink-0">Places</button>
+        <button data-sub="activities" onclick="setExploreSub('activities')" class="explore-sub-btn px-4 py-2 rounded-full text-xs font-bold bg-[#162B31] text-[#B7D1D6] shrink-0">Activities</button>
+        <button data-sub="food" onclick="setExploreSub('food')" class="explore-sub-btn px-4 py-2 rounded-full text-xs font-bold bg-[#162B31] text-[#B7D1D6] shrink-0">Food Spots</button>
+        <button data-sub="itinerary" onclick="setExploreSub('itinerary')" class="explore-sub-btn px-4 py-2 rounded-full text-xs font-bold bg-[#162B31] text-[#B7D1D6] shrink-0">Day-wise Itinerary</button>
+      </div>
+
+      <div class="teal-panel p-4 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] uppercase tracking-wider text-[#D7EEF2] font-bold">Default Origin</p>
+          <p id="originLabel" class="text-xs text-white/95 truncate mt-0.5">Neithal Farm Resort, Chinna Veerampattinam</p>
+        </div>
+        <button onclick="openItemModal()" class="px-3.5 py-2 rounded-full bg-[#F5C99E] text-[#1A1726] text-xs font-extrabold shrink-0">+ Add</button>
+      </div>
+
+      <div id="exploreContent" class="space-y-3"></div>
+    </section>
+
+    <!-- TAB 3: DASHBOARD -->
+    <section id="tab-dashboard" class="hidden space-y-4">
+      <div class="grid grid-cols-2 gap-3">
+        <div class="teal-panel p-4">
+          <p class="text-[11px] uppercase text-[#CFE7EC] font-semibold">Group Spend</p>
+          <p id="dashTotalSpend" class="text-2xl font-extrabold text-white mt-1">₹18,358</p>
+          <p id="dashPerPerson" class="text-[11px] text-[#E6F4F7] mt-1">Avg ₹3,059.67 / person</p>
+        </div>
+        <div class="indigo-panel p-4">
+          <p class="text-[11px] uppercase text-[#C7BFE8] font-semibold">Budget Used</p>
+          <p id="dashBudgetPct" class="text-2xl font-extrabold text-[#F5C99E] mt-1">52.5%</p>
+          <p id="dashRemaining" class="text-[11px] text-white/80 mt-1">₹16,642 left</p>
+        </div>
+      </div>
+
+      <!-- Category Breakdown Pills -->
+      <div class="receipt-card p-4">
+        <h3 class="text-sm font-bold text-[#F5C99E] mb-3">Category Totals</h3>
+        <div id="categoryTotalsGrid" class="grid grid-cols-2 gap-2 text-xs"></div>
+      </div>
+
+      <!-- Charts -->
+      <div class="receipt-card p-4 space-y-4">
+        <div>
+          <h3 class="text-sm font-bold text-white mb-2">Category Donut</h3>
+          <canvas id="categoryChart" height="190"></canvas>
+        </div>
+        <div class="ticket-dashed pt-4">
+          <h3 class="text-sm font-bold text-white mb-2">Paid vs Share by Friend</h3>
+          <canvas id="memberChart" height="190"></canvas>
+        </div>
+      </div>
+
+      <!-- Individual Breakdown -->
+      <div id="memberBreakdownList" class="space-y-2.5"></div>
+    </section>
+  </div>
+
+  <!-- Bottom Nav (Strictly 3 Tabs) -->
+  <nav class="fixed bottom-0 inset-x-0 bg-[#0B171B]/95 backdrop-blur-md border-t border-white/10 z-40">
+    <div class="max-w-xl mx-auto grid grid-cols-3 py-2 px-2">
+      <button data-tab="expenses" onclick="switchTab('expenses')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold text-[#F5C99E] bg-[#1D3942]">
+        <span>Expenses</span>
+      </button>
+      <button data-tab="explore" onclick="switchTab('explore')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold text-[#8BAAB2]">
+        <span>Explore & Itinerary</span>
+      </button>
+      <button data-tab="dashboard" onclick="switchTab('dashboard')" class="nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold text-[#8BAAB2]">
+        <span>Dashboard</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- Modal Backdrop -->
+  <div id="modalBackdrop" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div id="modalCard" class="w-full max-w-lg bg-[#14272D] border border-white/15 rounded-t-3xl sm:rounded-3xl p-5 max-h-[90vh] overflow-y-auto"></div>
+  </div>
+
+  <script>
+    // Replace these two placeholders with your Supabase Project URL and anon key (or paste in Sync modal)
+    const SUPABASE_URL = "https://nqsytssunakgslrcccrg.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_E3pmRLPNUXpempc9W0G1aQ_GKoNe5Ew";
+
+    const TRIP_ID = "pondi-six-2026";
+    const STORAGE_KEY = "six_pondy_diaries_v1";
+    const CATEGORIES = ["Bus / Travel", "Accommodation", "Scooty Rental", "Petrol", "Food", "Activities", "Shopping", "Miscellaneous"];
+
+    const DEFAULT_MEMBERS = [
+      { id: "m-anusha", name: "Anusha", initials: "AN", color: "#E88D67" },
+      { id: "m-soumya", name: "Soumya", initials: "SO", color: "#5C9EAD" },
+      { id: "m-apeksha", name: "Apeksha", initials: "AP", color: "#9B89B3" },
+      { id: "m-amogh", name: "Amogh", initials: "AM", color: "#76B094" },
+      { id: "m-chandru", name: "Chandru", initials: "CH", color: "#E6B86A" },
+      { id: "m-bhumika", name: "Bhumika", initials: "BH", color: "#D97B8A" }
+    ];
+
+    // Exact integer paise split with deterministic leftover allocation
+    function computeEqualPaiseSplit(amountRupees, participantIds) {
+      const totalPaise = Math.round(Number(amountRupees) * 100);
+      const n = participantIds.length;
+      const base = Math.floor(totalPaise / n);
+      let rem = totalPaise - base * n;
+      const map = {};
+      participantIds.forEach((id) => {
+        map[id] = base + (rem > 0 ? 1 : 0);
+        if (rem > 0) rem--;
+      });
+      return map;
+    }
+
+    function fmtINRFromPaise(paise) {
+      return "₹" + (paise / 100).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+    function fmtINR(val) {
+      const num = Number(val || 0);
+      if (Number.isInteger(num)) return "₹" + num.toLocaleString("en-IN");
+      return "₹" + num.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function makeExpense(id, name, category, amount, paidBy, date, notes, paidMap = {}) {
+      const ids = DEFAULT_MEMBERS.map(m => m.id);
+      const splitPaise = computeEqualPaiseSplit(amount, ids);
+      const payments = {};
+      ids.forEach(mid => {
+        payments[mid] = mid === paidBy ? true : Boolean(paidMap[mid]);
+      });
+      return { id, name, category, amount, paid_by: paidBy, date, notes, splitPaise, payments };
+    }
+
+    const DEFAULT_STATE = {
+      currentUserId: "m-bhumika",
+      supabaseUrl: SUPABASE_URL,
+      supabaseKey: SUPABASE_ANON_KEY,
+      trip: {
+        name: "SIX – Pondy Diaries",
+        dates: "Dec 2026",
+        accommodation: "Neithal Farm Resort with Swimming Pool by Roscotel, Chinna Veerampattinam, Pondicherry–Cuddalore ECR Road, Pondicherry 605007",
+        transport: "3 rented scooties for 6 people",
+        groupBudget: 35000,
+        perPersonBudget: 5833
+      },
+      expenses: [
+        makeExpense("exp-bus", "Bangalore to Pondicherry Bus", "Bus / Travel", 4688, "m-bhumika", "2026-12-18", "Preloaded group bus ticket"),
+        makeExpense("exp-resort-1", "Resort Payment 1", "Accommodation", 5000, "m-amogh", "2026-12-18", "Part of ₹13,670 accommodation total"),
+        makeExpense("exp-resort-2", "Resort Payment 2", "Accommodation", 4000, "m-soumya", "2026-12-18", "Part of ₹13,670 accommodation total"),
+        makeExpense("exp-resort-3", "Resort Payment 3", "Accommodation", 4670, "m-anusha", "2026-12-18", "Part of ₹13,670 accommodation total")
+      ],
+      places: [
+        { id: "p1", name: "Promenade Beach", location: "White Town", dist: "6.5 km", time: "18 min scooty (est.)", hours: "Open 24h (est.)", fee: "Free", spend: "₹0", priority: "Must Visit", status: "Shortlisted", votes: 5 },
+        { id: "p2", name: "Auroville Matrimandir Viewpoint", location: "Auroville", dist: "16 km", time: "35 min scooty (est.)", hours: "Check official slot", fee: "Free", spend: "₹100", priority: "Must Visit", status: "Planned", votes: 6 }
+      ],
+      activities: [
+        { id: "a1", name: "Paradise Beach Boat Ride", category: "Water activities", location: "Chunnambar", price: "₹350", duration: "2 hrs", votes: 4, status: "Shortlisted" },
+        { id: "a2", name: "White Town Heritage Walk", category: "Sightseeing", location: "Rue Suffren", price: "Free", duration: "2.5 hrs", votes: 5, status: "Planned" }
+      ],
+      food: [
+        { id: "f1", name: "Baker Street", cuisine: "French Bakery", location: "Bussy St", dist: "6.8 km", price: "₹450", dishes: "Croissant, Hot Chocolate", rating: "4.8", visited: false },
+        { id: "f2", name: "Coromandel Cafe", cuisine: "Coastal Continental", location: "White Town", dist: "6.4 km", price: "₹800", dishes: "Eggs Benedict, Cold Brew", rating: "4.7", visited: false }
+      ],
+      itinerary: [
+        { id: "d1", day: 1, time: "09:30 AM", dest: "Neithal Farm Resort", activity: "Check-in & scooty pickup (3 scooties)", food: "Filter coffee stop", travel: "0 min", spend: "₹0", notes: "Carry original licenses" },
+        { id: "d2", day: 2, time: "07:00 AM", dest: "Promenade & Rock Beach", activity: "Sunrise walk & photography", food: "Baker Street breakfast", travel: "20 min", spend: "₹500", notes: "Park near Goubert Market" },
+        { id: "d3", day: 3, time: "10:00 AM", dest: "Auroville & Serenity", activity: "Explore boutiques & beach", food: "Lunch in White Town", travel: "35 min", spend: "₹700", notes: "Pack sunscreen" }
+      ]
+    };
+
+    let state = loadState();
+    let activeTab = "expenses";
+    let activeExploreSub = "places";
+    let sbClient = null;
+    let catChart = null;
+    let memChart = null;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return { ...structuredClone(DEFAULT_STATE), ...parsed, trip: { ...DEFAULT_STATE.trip, ...(parsed.trip || {}) } };
+      } catch {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    function saveLocal() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    function showBanner(msg, type = "info") {
+      const el = document.getElementById("statusBanner");
+      const colors = {
+        info: "bg-[#1C3B44] text-[#CBEAF0] border border-[#3B6E78]",
+        success: "bg-[#193B30] text-[#9BE7C4] border border-[#49A87D]",
+        error: "bg-[#431E22] text-[#FFB8B8] border border-[#C95B63]"
+      };
+      el.className = `mb-3 px-4 py-2.5 rounded-2xl text-xs font-medium ${colors[type] || colors.info}`;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(showBanner._t);
+      showBanner._t = setTimeout(() => el.classList.add("hidden"), 4000);
+    }
+
+    async function initSupabase() {
+      const url = (state.supabaseUrl || "").trim();
+      const key = (state.supabaseKey || "").trim();
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncLabel");
+      if (!url || !key || key.includes("PASTE_")) {
+        dot.className = "w-2 h-2 rounded-full bg-amber-400";
+        label.textContent = "Local";
+        return;
+      }
+      try {
+        sbClient = window.supabase.createClient(url, key);
+        const { data, error } = await sbClient.from("expenses").select("*").eq("trip_id", TRIP_ID).order("created_at", { ascending: false });
+        if (error) throw error;
+        if (data && data.length > 0) {
+          const { data: payRows } = await sbClient.from("expense_payments").select("*");
+          state.expenses = data.map(row => {
+            const ids = DEFAULT_MEMBERS.map(m => m.id);
+            const splitPaise = row.split_details?.splitPaise || computeEqualPaiseSplit(row.amount, ids);
+            const payments = {};
+            ids.forEach(mid => { payments[mid] = mid === row.paid_by_member_id; });
+            (payRows || []).filter(p => p.expense_id === row.id).forEach(p => { payments[p.member_id] = Boolean(p.is_paid); });
+            return {
+              id: row.id,
+              name: row.expense_name,
+              category: row.category,
+              amount: Number(row.amount),
+              paid_by: row.paid_by_member_id,
+              date: row.expense_date,
+              notes: row.notes || "",
+              splitPaise,
+              payments
+            };
+          });
+          saveLocal();
+        } else {
+          await seedSupabaseIfEmpty();
+        }
+        sbClient.channel("pondy-sync")
+          .on("postgres_changes", { event: "*", schema: "public", table: "expenses" }, () => initSupabase())
+          .on("postgres_changes", { event: "*", schema: "public", table: "expense_payments" }, () => initSupabase())
+          .subscribe();
+        dot.className = "w-2 h-2 rounded-full bg-emerald-400";
+        label.textContent = "Live";
+        renderAll();
+      } catch (e) {
+        dot.className = "w-2 h-2 rounded-full bg-rose-400";
+        label.textContent = "Offline";
+        showBanner("Supabase sync fallback active: " + (e.message || "check keys/SQL"), "error");
+      }
+    }
+
+    async function seedSupabaseIfEmpty() {
+      if (!sbClient) return;
+      for (const exp of state.expenses) {
+        await upsertExpenseSupabase(exp);
+      }
+    }
+
+    async function upsertExpenseSupabase(exp) {
+      if (!sbClient) return;
+      await sbClient.from("expenses").upsert({
+        id: exp.id,
+        trip_id: TRIP_ID,
+        expense_name: exp.name,
+        category: exp.category,
+        amount: exp.amount,
+        paid_by_member_id: exp.paid_by,
+        expense_date: exp.date,
+        notes: exp.notes,
+        split_details: { splitPaise: exp.splitPaise }
+      });
+      const paymentRows = Object.entries(exp.splitPaise).map(([mid, paise]) => ({
+        id: `${exp.id}_${mid}`,
+        expense_id: exp.id,
+        member_id: mid,
+        amount_owed: paise / 100,
+        is_paid: Boolean(exp.payments[mid]),
+        paid_at: exp.payments[mid] ? new Date().toISOString() : null
+      }));
+      await sbClient.from("expense_payments").upsert(paymentRows);
+    }
+
+    function getMember(id) {
+      return DEFAULT_MEMBERS.find(m => m.id === id) || DEFAULT_MEMBERS[0];
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      ["expenses", "explore", "dashboard"].forEach(t => {
+        document.getElementById(`tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      document.querySelectorAll(".nav-btn").forEach(btn => {
+        const active = btn.dataset.tab === tab;
+        btn.className = `nav-btn flex flex-col items-center py-1.5 rounded-2xl text-xs font-bold ${active ? "text-[#F5C99E] bg-[#1D3942]" : "text-[#8BAAB2]"}`;
+      });
+      if (tab === "dashboard") renderDashboard();
+      if (tab === "explore") renderExplore();
+    }
+
+    function renderHeader() {
+      const me = getMember(state.currentUserId);
+      document.getElementById("avatarPickerBtn").textContent = me.initials;
+      document.getElementById("greetingTitle").textContent = `Hi, ${me.name}`;
+      const stack = document.getElementById("memberStack");
+      stack.innerHTML = DEFAULT_MEMBERS.map(m =>
+        `<span title="${m.name}" style="background:${m.color}" class="w-6 h-6 rounded-full text-[9px] font-extrabold text-white flex items-center justify-center ring-2 ring-[#F5C99E]">${m.initials[0]}</span>`
+      ).join("");
+    }
+
+    function getFilteredExpenses() {
+      const cat = document.getElementById("filterCategory").value;
+      const payer = document.getElementById("filterPayer").value;
+      const sort = document.getElementById("sortExpenses").value;
+      let list = [...state.expenses];
+      if (cat !== "ALL") list = list.filter(e => e.category === cat);
+      if (payer !== "ALL") list = list.filter(e => e.paid_by === payer);
+      if (sort === "amount_desc") list.sort((a, b) => b.amount - a.amount);
+      else if (sort === "amount_asc") list.sort((a, b) => a.amount - b.amount);
+      else list.sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      return list;
+    }
+
+    function renderExpenses() {
+      const payerSel = document.getElementById("filterPayer");
+      const curPayer = payerSel.value;
+      payerSel.innerHTML = `<option value="ALL">All Payers</option>` + DEFAULT_MEMBERS.map(m => `<option value="${m.id}">${m.name}</option>`).join("");
+      payerSel.value = curPayer;
+
+      const total = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+      const stayTotal = state.expenses.filter(e => e.category === "Accommodation").reduce((s, e) => s + Number(e.amount), 0);
+      const travelTotal = state.expenses.filter(e => e.category === "Bus / Travel" || e.category === "Scooty Rental" || e.category === "Petrol").reduce((s, e) => s + Number(e.amount), 0);
+      let pendingPaise = 0;
+      state.expenses.forEach(e => {
+        Object.entries(e.splitPaise).forEach(([mid, paise]) => {
+          if (mid !== e.paid_by && !e.payments[mid]) pendingPaise += paise;
+        });
+      });
+      document.getElementById("heroTotalSpend").textContent = fmtINR(total);
+      document.getElementById("heroSubtext").textContent = `${state.expenses.length} expense${state.expenses.length === 1 ? "" : "s"} • Individual reimbursement tracking`;
+      if (document.getElementById("pocketStayTotal")) document.getElementById("pocketStayTotal").textContent = fmtINR(stayTotal);
+      if (document.getElementById("pocketTravelTotal")) document.getElementById("pocketTravelTotal").textContent = fmtINR(travelTotal);
+      if (document.getElementById("pocketPendingTotal")) document.getElementById("pocketPendingTotal").textContent = fmtINRFromPaise(pendingPaise);
+
+      const listEl = document.getElementById("expensesList");
+      const items = getFilteredExpenses();
+      if (!items.length) {
+        listEl.innerHTML = `<div class="receipt-card p-8 text-center text-sm text-[#9BC0C7]">No expenses match this filter.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(exp => {
+        const payer = getMember(exp.paid_by);
+        const memberIds = Object.keys(exp.splitPaise);
+        const pendingCount = memberIds.filter(id => id !== exp.paid_by && !exp.payments[id]).length;
+        return `
+          <article class="receipt-card p-4 shadow-lg">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#3B6E78]/60 text-[#E7F5F8]">${exp.category}</span>
+                  <span class="text-[11px] text-[#9BC0C7]">${exp.date}</span>
+                </div>
+                <h3 class="text-base font-extrabold text-white mt-1.5">${exp.name}</h3>
+                <p class="text-xs text-[#C4DCE2]">Paid by <strong class="text-[#F5C99E]">${payer.name}</strong></p>
+              </div>
+              <div class="text-right">
+                <div class="text-xl font-extrabold text-[#F5C99E]">${fmtINR(exp.amount)}</div>
+                <span class="inline-block mt-1 px-2 py-0.5 rounded-full text-[10px] font-bold ${pendingCount === 0 ? "bg-emerald-500/20 text-emerald-300" : "bg-[#F28B72]/20 text-[#FFB6A3]"}">
+                  ${pendingCount === 0 ? "All Settled" : `${pendingCount} Pending`}
+                </span>
+              </div>
+            </div>
+
+            <div class="ticket-dashed my-3"></div>
+
+            <div class="space-y-1.5">
+              ${memberIds.map(mid => {
+                const m = getMember(mid);
+                const paise = exp.splitPaise[mid] || 0;
+                const isPayer = mid === exp.paid_by;
+                const isPaid = isPayer ? true : Boolean(exp.payments[mid]);
+                return `
+                  <div class="flex items-center justify-between text-xs bg-[#0E1F24]/60 px-3 py-2 rounded-xl">
+                    <div class="flex items-center gap-2">
+                      <span style="background:${m.color}" class="w-6 h-6 rounded-full text-[10px] font-bold text-white flex items-center justify-center">${m.initials}</span>
+                      <span class="font-semibold text-white">${m.name}</span>
+                      ${isPayer ? `<span class="text-[10px] text-[#F5C99E]">(payer)</span>` : ""}
+                    </div>
+                    <div class="flex items-center gap-2.5">
+                      <span class="font-bold text-[#E6F1F4]">${fmtINRFromPaise(paise)}</span>
+                      <button ${isPayer ? "disabled" : ""} onclick="togglePayment('${exp.id}','${mid}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold flex items-center gap-1 ${isPaid ? "bg-emerald-500/20 text-emerald-300" : "bg-[#F28B72]/20 text-[#FFB6A3]"} ${isPayer ? "opacity-80 cursor-default" : "active:scale-95"}">
+                        ${isPaid ? "✓ Paid" : "Pending"}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="flex items-center justify-end gap-2 mt-3 pt-2 border-t border-white/10 text-xs">
+              <button onclick="openExpenseModal('${exp.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 font-semibold text-white">Edit</button>
+              <button onclick="deleteExpense('${exp.id}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 font-semibold text-rose-200">Delete</button>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    async function togglePayment(expenseId, memberId) {
+      const exp = state.expenses.find(e => e.id === expenseId);
+      if (!exp || memberId === exp.paid_by) return;
+      exp.payments[memberId] = !exp.payments[memberId];
+      saveLocal();
+      renderExpenses();
+      await upsertExpenseSupabase(exp);
+      showBanner(`Updated ${getMember(memberId).name}'s status for ${exp.name}`, "success");
+    }
+
+    function openExpenseModal(editId = null) {
+      const exp = editId ? state.expenses.find(e => e.id === editId) : null;
+      const card = document.getElementById("modalCard");
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-lg font-extrabold text-[#F5C99E]">${exp ? "Edit Expense" : "Add Expense"}</h2>
+          <button onclick="closeModal()" class="text-sm text-[#9BC0C7] font-bold">Close</button>
+        </div>
+        <form onsubmit="saveExpenseForm(event, '${exp ? exp.id : ""}')" class="space-y-3 text-sm">
+          <div>
+            <label class="text-xs text-[#9BC0C7] block mb-1">Expense Name</label>
+            <input required name="name" value="${exp ? exp.name : ""}" placeholder="e.g. Scooty Rental" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs text-[#9BC0C7] block mb-1">Category</label>
+              <select name="category" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none">
+                ${CATEGORIES.map(c => `<option ${exp?.category === c ? "selected" : ""}>${c}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-[#9BC0C7] block mb-1">Amount (INR)</label>
+              <input required type="number" step="0.01" min="0.01" name="amount" value="${exp ? exp.amount : ""}" placeholder="4000" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none" />
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div>
+              <label class="text-xs text-[#9BC0C7] block mb-1">Paid By</label>
+              <select name="paid_by" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none">
+                ${DEFAULT_MEMBERS.map(m => `<option value="${m.id}" ${(exp?.paid_by || state.currentUserId) === m.id ? "selected" : ""}>${m.name}</option>`).join("")}
+              </select>
+            </div>
+            <div>
+              <label class="text-xs text-[#9BC0C7] block mb-1">Date</label>
+              <input required type="date" name="date" value="${exp ? exp.date : "2026-12-19"}" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-[#9BC0C7] block mb-1">Split Among</label>
+            <div class="grid grid-cols-3 gap-2">
+              ${DEFAULT_MEMBERS.map(m => {
+                const checked = exp ? Boolean(exp.splitPaise[m.id]) : true;
+                return `<label class="flex items-center gap-2 bg-[#0E1F24] px-2.5 py-2 rounded-xl text-xs"><input type="checkbox" name="split" value="${m.id}" ${checked ? "checked" : ""} />${m.name}</label>`;
+              }).join("")}
+            </div>
+          </div>
+          <div>
+            <label class="text-xs text-[#9BC0C7] block mb-1">Notes (optional)</label>
+            <input name="notes" value="${exp ? exp.notes || "" : ""}" placeholder="Receipt note..." class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white outline-none" />
+          </div>
+          <button type="submit" class="w-full py-3 rounded-2xl bg-[#F5C99E] text-[#1A1726] font-extrabold mt-2">Save Expense</button>
+        </form>
+      `;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    async function saveExpenseForm(e, editId) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get("name")).trim();
+      const category = String(fd.get("category"));
+      const amount = Number(fd.get("amount"));
+      const paid_by = String(fd.get("paid_by"));
+      const date = String(fd.get("date"));
+      const notes = String(fd.get("notes") || "").trim();
+      const selected = fd.getAll("split");
+      if (!selected.length) return showBanner("Select at least 1 friend to split with.", "error");
+      const splitPaise = computeEqualPaiseSplit(amount, selected);
+      const existing = editId ? state.expenses.find(x => x.id === editId) : null;
+      const payments = {};
+      selected.forEach(mid => {
+        payments[mid] = mid === paid_by ? true : Boolean(existing?.payments?.[mid]);
+      });
+      const record = {
+        id: existing ? existing.id : "exp-" + Date.now(),
+        name, category, amount, paid_by, date, notes, splitPaise, payments
+      };
+      if (existing) {
+        state.expenses = state.expenses.map(x => x.id === existing.id ? record : x);
+      } else {
+        state.expenses.unshift(record);
+      }
+      saveLocal();
+      closeModal();
+      renderExpenses();
+      await upsertExpenseSupabase(record);
+      showBanner(`Saved "${name}"`, "success");
+    }
+
+    async function deleteExpense(id) {
+      const exp = state.expenses.find(e => e.id === id);
+      if (!exp || !confirm(`Delete "${exp.name}" (${fmtINR(exp.amount)})?`)) return;
+      state.expenses = state.expenses.filter(e => e.id !== id);
+      saveLocal();
+      renderExpenses();
+      if (sbClient) await sbClient.from("expenses").delete().eq("id", id);
+      showBanner("Expense deleted", "info");
+    }
+
+    function setExploreSub(sub) {
+      activeExploreSub = sub;
+      document.querySelectorAll(".explore-sub-btn").forEach(b => {
+        const active = b.dataset.sub === sub;
+        b.className = `explore-sub-btn px-4 py-2 rounded-full text-xs font-bold shrink-0 ${active ? "bg-[#F5C99E] text-[#1A1726]" : "bg-[#162B31] text-[#B7D1D6]"}`;
+      });
+      renderExplore();
+    }
+
+    function renderExplore() {
+      document.getElementById("originLabel").textContent = state.trip.accommodation;
+      const el = document.getElementById("exploreContent");
+      if (activeExploreSub === "places") {
+        el.innerHTML = state.places.map(p => `
+          <div class="receipt-card p-4">
+            <div class="flex justify-between items-start gap-2">
+              <div>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3B6E78]/60 text-[#E7F5F8]">${p.priority} • ${p.status}</span>
+                <h4 class="text-base font-extrabold text-white mt-1">${p.name}</h4>
+                <p class="text-xs text-[#9BC0C7]">${p.location} • ${p.dist} • ${p.time}</p>
+              </div>
+              <button onclick="votePlace('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F5C99E] text-[#1A1726] text-xs font-extrabold">▲ ${p.votes}</button>
+            </div>
+            <p class="text-xs text-white/80 mt-2">Hours: ${p.hours} • Entry: ${p.fee} • Est. Spend: ${p.spend}</p>
+          </div>
+        `).join("");
+      } else if (activeExploreSub === "activities") {
+        el.innerHTML = state.activities.map(a => `
+          <div class="receipt-card p-4 flex justify-between items-center">
+            <div>
+              <span class="text-[10px] font-bold text-[#F5C99E]">${a.category}</span>
+              <h4 class="text-base font-extrabold text-white">${a.name}</h4>
+              <p class="text-xs text-[#9BC0C7]">${a.location} • ${a.duration} • ${a.price}/person</p>
+            </div>
+            <span class="px-3 py-1 rounded-full bg-white/10 text-xs font-bold">${a.status}</span>
+          </div>
+        `).join("");
+      } else if (activeExploreSub === "food") {
+        el.innerHTML = state.food.map(f => `
+          <div class="receipt-card p-4">
+            <div class="flex justify-between items-center">
+              <h4 class="text-base font-extrabold text-white">${f.name}</h4>
+              <span class="text-xs font-bold text-[#F5C99E]">★ ${f.rating}</span>
+            </div>
+            <p class="text-xs text-[#9BC0C7]">${f.cuisine} • ${f.location} • ${f.dist} • ${f.price}/person</p>
+            <p class="text-xs text-white/85 mt-1.5">Must try: ${f.dishes}</p>
+          </div>
+        `).join("");
+      } else {
+        el.innerHTML = state.itinerary.map((item, idx) => `
+          <div class="receipt-card p-4">
+            <div class="flex justify-between items-center">
+              <span class="text-xs font-extrabold text-[#F5C99E]">Day ${item.day} • ${item.time}</span>
+              <div class="flex gap-1">
+                <button onclick="moveItin(${idx},-1)" class="px-2 py-0.5 rounded bg-white/10 text-xs">↑</button>
+                <button onclick="moveItin(${idx},1)" class="px-2 py-0.5 rounded bg-white/10 text-xs">↓</button>
+              </div>
+            </div>
+            <h4 class="text-base font-extrabold text-white mt-1">${item.dest}</h4>
+            <p class="text-xs text-[#C4DCE2]">${item.activity} • Food: ${item.food}</p>
+            <p class="text-[11px] text-[#9BC0C7] mt-1">Scooty travel: ${item.travel} • Est: ${item.spend} • ${item.notes}</p>
+          </div>
+        `).join("");
+      }
+    }
+
+    function votePlace(id) {
+      const p = state.places.find(x => x.id === id);
+      if (!p) return;
+      p.votes += 1;
+      saveLocal();
+      renderExplore();
+    }
+
+    function moveItin(idx, dir) {
+      const target = idx + dir;
+      if (target < 0 || target >= state.itinerary.length) return;
+      const tmp = state.itinerary[idx];
+      state.itinerary[idx] = state.itinerary[target];
+      state.itinerary[target] = tmp;
+      saveLocal();
+      renderExplore();
+    }
+
+    function openItemModal() {
+      const card = document.getElementById("modalCard");
+      card.innerHTML = `
+        <h2 class="text-lg font-extrabold text-[#F5C99E] mb-3">Add to ${activeExploreSub}</h2>
+        <form onsubmit="saveItemForm(event)" class="space-y-3 text-sm">
+          <input required name="name" placeholder="Name / Destination" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <input required name="location" placeholder="Area / Location" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <input name="extra" placeholder="${activeExploreSub === "food" ? "Must-try dishes" : "Est. cost / notes"}" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <button class="w-full py-3 rounded-2xl bg-[#F5C99E] text-[#1A1726] font-extrabold">Add Item</button>
+        </form>
+      `;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function saveItemForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      const name = String(fd.get("name")).trim();
+      const location = String(fd.get("location")).trim();
+      const extra = String(fd.get("extra") || "Estimated").trim();
+      if (activeExploreSub === "places") {
+        state.places.push({ id: "p-" + Date.now(), name, location, dist: "Est.", time: "Scooty est.", hours: "Unverified", fee: "Est.", spend: extra, priority: "Optional", status: "Shortlisted", votes: 1 });
+      } else if (activeExploreSub === "activities") {
+        state.activities.push({ id: "a-" + Date.now(), name, category: "Experiences", location, price: extra, duration: "2 hrs", votes: 1, status: "Shortlisted" });
+      } else if (activeExploreSub === "food") {
+        state.food.push({ id: "f-" + Date.now(), name, cuisine: "Pondy Spot", location, dist: "Est.", price: extra, dishes: extra, rating: "4.5", visited: false });
+      } else {
+        state.itinerary.push({ id: "d-" + Date.now(), day: state.itinerary.length + 1, time: "04:00 PM", dest: name, activity: location, food: "TBD", travel: "Scooty est.", spend: extra, notes: extra });
+      }
+      saveLocal();
+      closeModal();
+      renderExplore();
+    }
+
+    function renderDashboard() {
+      const total = state.expenses.reduce((s, e) => s + Number(e.amount), 0);
+      const budget = Number(state.trip.groupBudget || 35000);
+      const pct = budget > 0 ? ((total / budget) * 100).toFixed(1) : "0.0";
+      document.getElementById("dashTotalSpend").textContent = fmtINR(total);
+      document.getElementById("dashPerPerson").textContent = `Avg ${fmtINR(total / 6)} / person`;
+      document.getElementById("dashBudgetPct").textContent = `${pct}%`;
+      document.getElementById("dashRemaining").textContent = `${fmtINR(Math.max(0, budget - total))} left`;
+
+      const catTotals = {};
+      CATEGORIES.forEach(c => catTotals[c] = 0);
+      state.expenses.forEach(e => { catTotals[e.category] = (catTotals[e.category] || 0) + Number(e.amount); });
+
+      document.getElementById("categoryTotalsGrid").innerHTML = CATEGORIES.map(c => `
+        <div class="bg-[#0E1F24]/70 rounded-xl px-3 py-2 flex justify-between">
+          <span class="text-[#C4DCE2] truncate">${c}</span>
+          <span class="font-bold text-white">${fmtINR(catTotals[c])}</span>
+        </div>
+      `).join("");
+
+      const paidByMember = {};
+      const shareByMember = {};
+      const pendingByMember = {};
+      DEFAULT_MEMBERS.forEach(m => { paidByMember[m.id] = 0; shareByMember[m.id] = 0; pendingByMember[m.id] = 0; });
+
+      state.expenses.forEach(e => {
+        paidByMember[e.paid_by] += Number(e.amount);
+        Object.entries(e.splitPaise).forEach(([mid, paise]) => {
+          const val = paise / 100;
+          shareByMember[mid] += val;
+          if (mid !== e.paid_by && !e.payments[mid]) {
+            pendingByMember[e.paid_by] += val;
+          }
+        });
+      });
+
+      document.getElementById("memberBreakdownList").innerHTML = DEFAULT_MEMBERS.map(m => `
+        <div class="receipt-card p-3.5 flex items-center justify-between text-xs">
+          <div class="flex items-center gap-2.5">
+            <span style="background:${m.color}" class="w-8 h-8 rounded-full font-extrabold text-white flex items-center justify-center">${m.initials}</span>
+            <div>
+              <p class="font-bold text-white text-sm">${m.name}</p>
+              <p class="text-[#9BC0C7]">Share: ${fmtINR(shareByMember[m.id])}</p>
+            </div>
+          </div>
+          <div class="text-right">
+            <p class="font-extrabold text-[#F5C99E]">Paid ${fmtINR(paidByMember[m.id])}</p>
+            <p class="text-[#FFB6A3]">Pending recv: ${fmtINR(pendingByMember[m.id])}</p>
+          </div>
+        </div>
+      `).join("");
+
+      if (catChart) catChart.destroy();
+      catChart = new Chart(document.getElementById("categoryChart"), {
+        type: "doughnut",
+        data: {
+          labels: CATEGORIES,
+          datasets: [{ data: CATEGORIES.map(c => catTotals[c]), backgroundColor: ["#F5C99E", "#5C9EAD", "#68C39F", "#E88D67", "#9B89B3", "#E6B86A", "#D97B8A", "#7AA6B0"], borderWidth: 0 }]
+        },
+        options: { plugins: { legend: { labels: { color: "#E6F1F4", boxWidth: 10 } } } }
+      });
+
+      if (memChart) memChart.destroy();
+      memChart = new Chart(document.getElementById("memberChart"), {
+        type: "bar",
+        data: {
+          labels: DEFAULT_MEMBERS.map(m => m.name),
+          datasets: [
+            { label: "Personally Paid", data: DEFAULT_MEMBERS.map(m => paidByMember[m.id]), backgroundColor: "#F5C99E", borderRadius: 8 },
+            { label: "Expense Share", data: DEFAULT_MEMBERS.map(m => shareByMember[m.id]), backgroundColor: "#5C9EAD", borderRadius: 8 }
+          ]
+        },
+        options: { scales: { x: { ticks: { color: "#CFE7EC" } }, y: { ticks: { color: "#CFE7EC" } } }, plugins: { legend: { labels: { color: "#E6F1F4" } } } }
+      });
+    }
+
+    function openMemberModal() {
+      const card = document.getElementById("modalCard");
+      card.innerHTML = `
+        <h2 class="text-lg font-extrabold text-[#F5C99E] mb-3">Who are you?</h2>
+        <div class="grid grid-cols-2 gap-2.5">
+          ${DEFAULT_MEMBERS.map(m => `
+            <button onclick="selectMember('${m.id}')" class="p-3 rounded-2xl bg-[#0E1F24] border border-white/10 flex items-center gap-2.5 text-left">
+              <span style="background:${m.color}" class="w-8 h-8 rounded-full text-xs font-extrabold text-white flex items-center justify-center">${m.initials}</span>
+              <span class="font-bold text-sm">${m.name}</span>
+            </button>
+          `).join("")}
+        </div>
+      `;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function selectMember(id) {
+      state.currentUserId = id;
+      saveLocal();
+      closeModal();
+      renderHeader();
+    }
+
+    function openTripModal() {
+      const card = document.getElementById("modalCard");
+      card.innerHTML = `
+        <h2 class="text-lg font-extrabold text-[#F5C99E] mb-3">Trip & Budget Settings</h2>
+        <form onsubmit="saveTripForm(event)" class="space-y-3 text-sm">
+          <input name="dates" value="${state.trip.dates}" placeholder="Trip dates" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <textarea name="accommodation" rows="2" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white">${state.trip.accommodation}</textarea>
+          <input name="transport" value="${state.trip.transport}" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <input type="number" name="groupBudget" value="${state.trip.groupBudget}" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <button class="w-full py-3 rounded-2xl bg-[#F5C99E] text-[#1A1726] font-extrabold">Save Trip Details</button>
+        </form>
+      `;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    function saveTripForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.trip.dates = String(fd.get("dates"));
+      state.trip.accommodation = String(fd.get("accommodation"));
+      state.trip.transport = String(fd.get("transport"));
+      state.trip.groupBudget = Number(fd.get("groupBudget") || 35000);
+      saveLocal();
+      closeModal();
+      renderAll();
+      showBanner("Trip settings updated", "success");
+    }
+
+    function openSyncModal() {
+      const card = document.getElementById("modalCard");
+      card.innerHTML = `
+        <h2 class="text-lg font-extrabold text-[#F5C99E] mb-2">Supabase Live Sync</h2>
+        <p class="text-xs text-[#9BC0C7] mb-3">Project URL is prefilled for <code>pondi_baby</code>. Paste your anon/public key to sync across all 6 phones.</p>
+        <form onsubmit="saveSyncForm(event)" class="space-y-3 text-sm">
+          <input name="url" value="${state.supabaseUrl || ""}" placeholder="https://nqsytssunakgslrcccrg.supabase.co" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <input name="key" value="${state.supabaseKey && !state.supabaseKey.includes("PASTE_") ? state.supabaseKey : ""}" placeholder="anon public key (eyJ...)" class="w-full bg-[#0E1F24] border border-white/15 rounded-xl px-3 py-2.5 text-white" />
+          <button class="w-full py-3 rounded-2xl bg-[#F5C99E] text-[#1A1726] font-extrabold">Connect & Sync</button>
+        </form>
+      `;
+      document.getElementById("modalBackdrop").classList.remove("hidden");
+    }
+
+    async function saveSyncForm(e) {
+      e.preventDefault();
+      const fd = new FormData(e.target);
+      state.supabaseUrl = String(fd.get("url")).trim();
+      state.supabaseKey = String(fd.get("key")).trim();
+      saveLocal();
+      closeModal();
+      await initSupabase();
+    }
+
+    function closeModal() {
+      document.getElementById("modalBackdrop").classList.add("hidden");
+    }
+
+    function renderAll() {
+      renderHeader();
+      renderExpenses();
+      renderExplore();
+      if (activeTab === "dashboard") renderDashboard();
+    }
+
+    renderAll();
+    initSupabase();
+  </script>
+</body>
+</html>
