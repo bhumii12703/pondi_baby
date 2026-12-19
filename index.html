@@ -358,7 +358,7 @@
       supabaseKey: SUPABASE_ANON_KEY,
       trip: {
         name: "SIX – Pondy Diaries",
-        dates: "Dec 2026",
+        dates: "Leaving Dec 25 night → Dec 26 (6 AM) to Dec 28 night",
         accommodation: "Neithal Farm Resort with Swimming Pool by Roscotel, Chinna Veerampattinam, Pondicherry–Cuddalore ECR Road, Pondicherry 605007",
         transport: "3 rented scooties for 6 people",
         groupBudget: 35000,
@@ -625,13 +625,49 @@
               }).join("")}
             </div>
 
-            <div class="flex items-center justify-end gap-2 mt-3 pt-2 border-t border-white/10 text-xs">
-              <button onclick="openExpenseModal('${exp.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 font-semibold text-white">Edit</button>
-              <button onclick="deleteExpense('${exp.id}')" class="px-3 py-1.5 rounded-xl bg-rose-500/20 font-semibold text-rose-200">Delete</button>
+            <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-white/10 text-xs relative">
+              <span class="text-[11px] text-[#9BC0C7] truncate">${exp.notes || "Tap Pending to mark Paid; tap Paid to Undo"}</span>
+              <div class="relative">
+                <button onclick="toggleCardMenu('${exp.id}')" class="px-3 py-1.5 rounded-xl bg-white/10 font-bold text-white flex items-center gap-1">
+                  <span>Actions</span>
+                  <span>▾</span>
+                </button>
+                <div id="menu-${exp.id}" class="hidden absolute right-0 bottom-10 w-44 bg-[#0D1E23] border border-white/15 rounded-2xl shadow-2xl p-1.5 z-30 space-y-1">
+                  <button onclick="closeAllMenus(); openExpenseModal('${exp.id}')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 font-semibold text-white">Edit Expense</button>
+                  <button onclick="closeAllMenus(); markAllPaid('${exp.id}')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 font-semibold text-emerald-300">Mark All Paid</button>
+                  <button onclick="closeAllMenus(); resetAllPending('${exp.id}')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-white/10 font-semibold text-[#F5C99E]">Undo All (Pending)</button>
+                  <button onclick="closeAllMenus(); deleteExpense('${exp.id}')" class="w-full text-left px-3 py-2 rounded-xl hover:bg-rose-500/20 font-semibold text-rose-200">Delete Expense</button>
+                </div>
+              </div>
             </div>
           </article>
         `;
       }).join("");
+    }
+
+
+    function toggleCardMenu(id) {
+      const el = document.getElementById("menu-" + id);
+      const wasOpen = el && !el.classList.contains("hidden");
+      closeAllMenus();
+      if (el && !wasOpen) el.classList.remove("hidden");
+    }
+    function closeAllMenus() {
+      document.querySelectorAll('[id^="menu-"]').forEach(m => m.classList.add("hidden"));
+    }
+    async function markAllPaid(expId) {
+      const exp = state.expenses.find(e => e.id === expId);
+      if (!exp) return;
+      Object.keys(exp.splitPaise).forEach(mid => { exp.payments[mid] = true; });
+      saveLocal(); renderExpenses(); await upsertExpenseSupabase(exp);
+      showBanner("Marked all members Paid", "success");
+    }
+    async function resetAllPending(expId) {
+      const exp = state.expenses.find(e => e.id === expId);
+      if (!exp) return;
+      Object.keys(exp.splitPaise).forEach(mid => { exp.payments[mid] = (mid === exp.paid_by); });
+      saveLocal(); renderExpenses(); await upsertExpenseSupabase(exp);
+      showBanner("Reset reimbursements to Pending (payer stays Paid)", "info");
     }
 
     async function togglePayment(expenseId, memberId) {
@@ -733,14 +769,40 @@
       showBanner(`Saved "${name}"`, "success");
     }
 
+    let lastDeletedExpense = null;
     async function deleteExpense(id) {
       const exp = state.expenses.find(e => e.id === id);
-      if (!exp || !confirm(`Delete "${exp.name}" (${fmtINR(exp.amount)})?`)) return;
+      if (!exp) return;
+      if (!confirm(`Delete "${exp.name}" (${fmtINR(exp.amount)})?`)) return;
+      lastDeletedExpense = structuredClone(exp);
       state.expenses = state.expenses.filter(e => e.id !== id);
       saveLocal();
       renderExpenses();
-      if (sbClient) await sbClient.from("expenses").delete().eq("id", id);
-      showBanner("Expense deleted", "info");
+      if (sbClient) {
+        const { error } = await sbClient.from("expenses").delete().eq("id", id);
+        if (error) showBanner("Deleted locally; Supabase error: " + error.message, "error");
+      }
+      showUndoBanner(`Deleted "${exp.name}".`);
+    }
+
+    async function undoDeleteExpense() {
+      if (!lastDeletedExpense) return;
+      const restored = structuredClone(lastDeletedExpense);
+      lastDeletedExpense = null;
+      state.expenses.unshift(restored);
+      saveLocal();
+      renderExpenses();
+      await upsertExpenseSupabase(restored);
+      showBanner(`Restored "${restored.name}"`, "success");
+    }
+
+    function showUndoBanner(msg) {
+      const el = document.getElementById("statusBanner");
+      el.className = "mb-3 px-4 py-2.5 rounded-2xl text-xs font-medium bg-[#1C3B44] text-[#CBEAF0] border border-[#3B6E78] flex items-center justify-between gap-2";
+      el.innerHTML = `<span>${msg}</span><button onclick="undoDeleteExpense()" class="px-2.5 py-1 rounded-full bg-[#F5C99E] text-[#1A1726] font-extrabold text-[11px] shrink-0">Undo</button>`;
+      el.classList.remove("hidden");
+      clearTimeout(showBanner._t);
+      showBanner._t = setTimeout(() => el.classList.add("hidden"), 9000);
     }
 
     function setExploreSub(sub) {
@@ -753,22 +815,51 @@
     }
 
     function renderExplore() {
-      document.getElementById("originLabel").textContent = state.trip.accommodation;
+      const me = getMember(state.currentUserId);
+      document.getElementById("originLabel").textContent = `${state.trip.dates} • ${state.trip.accommodation}`;
       const el = document.getElementById("exploreContent");
       if (activeExploreSub === "places") {
-        el.innerHTML = state.places.map(p => `
-          <div class="receipt-card p-4">
+        const sorted = [...state.places].sort((a, b) => (b.finalized ? 1 : 0) - (a.finalized ? 1 : 0) || (b.votes || 0) - (a.votes || 0));
+        el.innerHTML = `
+          <div class="flex items-center justify-between gap-2 bg-[#13282E] border border-white/10 rounded-2xl px-3.5 py-2.5 text-xs">
+            <span class="text-[#C4DCE2]">Group Suggestions & Voting (${state.places.filter(p => p.finalized).length} finalized)</span>
+            <button onclick="openItemModal()" class="px-3 py-1.5 rounded-full bg-[#F5C99E] text-[#1A1726] font-extrabold">+ Suggest Place</button>
+          </div>
+        ` + sorted.map(p => {
+          const voters = p.voters || [];
+          const iVoted = voters.includes(state.currentUserId);
+          const finalized = Boolean(p.finalized);
+          return `
+          <div class="receipt-card p-4 ${finalized ? "ring-1 ring-emerald-400/60" : ""}">
             <div class="flex justify-between items-start gap-2">
               <div>
-                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-[#3B6E78]/60 text-[#E7F5F8]">${p.priority} • ${p.status}</span>
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${finalized ? "bg-emerald-500/25 text-emerald-300" : "bg-[#3B6E78]/60 text-[#E7F5F8]"}">${finalized ? "✓ Finalized" : (p.priority || "Suggested")}</span>
+                  <span class="text-[10px] text-[#9BC0C7]">by ${p.suggestedBy || "Group"}</span>
+                </div>
                 <h4 class="text-base font-extrabold text-white mt-1">${p.name}</h4>
                 <p class="text-xs text-[#9BC0C7]">${p.location} • ${p.dist} • ${p.time}</p>
               </div>
-              <button onclick="votePlace('${p.id}')" class="px-3 py-1.5 rounded-full bg-[#F5C99E] text-[#1A1726] text-xs font-extrabold">▲ ${p.votes}</button>
+              <button onclick="toggleVotePlace('${p.id}')" class="px-3 py-1.5 rounded-full text-xs font-extrabold ${iVoted ? "bg-emerald-400 text-[#0B1A1E]" : "bg-[#F5C99E] text-[#1A1726]"}">
+                ${iVoted ? "✓" : "▲"} ${voters.length || p.votes || 0}/6
+              </button>
             </div>
             <p class="text-xs text-white/80 mt-2">Hours: ${p.hours} • Entry: ${p.fee} • Est. Spend: ${p.spend}</p>
+            <div class="flex items-center justify-between gap-2 mt-3 pt-2 border-t border-white/10 text-xs">
+              <select onchange="assignPlaceToDay('${p.id}', this.value)" class="bg-[#0E1F24] border border-white/15 rounded-xl px-2.5 py-1.5 text-xs text-white outline-none">
+                <option value="">Add to Day…</option>
+                <option value="1">Day 1 (Dec 26 – 6 AM)</option>
+                <option value="2">Day 2 (Dec 27)</option>
+                <option value="3">Day 3 (Dec 28 – Night)</option>
+              </select>
+              <div class="flex gap-1.5">
+                <button onclick="toggleFinalizePlace('${p.id}')" class="px-3 py-1.5 rounded-xl font-bold ${finalized ? "bg-emerald-500/20 text-emerald-300" : "bg-white/10 text-white"}">${finalized ? "Unfinalize" : "Finalize"}</button>
+                <button onclick="removePlace('${p.id}')" class="px-2.5 py-1.5 rounded-xl bg-rose-500/20 text-rose-200 font-bold">✕</button>
+              </div>
+            </div>
           </div>
-        `).join("");
+        `;
+        }).join("");
       } else if (activeExploreSub === "activities") {
         el.innerHTML = state.activities.map(a => `
           <div class="receipt-card p-4 flex justify-between items-center">
@@ -792,10 +883,15 @@
           </div>
         `).join("");
       } else {
-        el.innerHTML = state.itinerary.map((item, idx) => `
+        const dayLabels = { 1: "Dec 26 (6 AM arrival)", 2: "Dec 27 (Full day)", 3: "Dec 28 (Until night)" };
+        el.innerHTML = `
+          <div class="receipt-card p-3.5 text-xs text-[#CFE7EC]">
+            <strong class="text-[#F5C99E]">Schedule:</strong> Departing Dec 25 night → Reaching Pondy Dec 26 at 6:00 AM → Wrapping Dec 28 night. Base: Neithal Farm Resort (3 scooties).
+          </div>
+        ` + state.itinerary.map((item, idx) => `
           <div class="receipt-card p-4">
             <div class="flex justify-between items-center">
-              <span class="text-xs font-extrabold text-[#F5C99E]">Day ${item.day} • ${item.time}</span>
+              <span class="text-xs font-extrabold text-[#F5C99E]">Day ${item.day} (${dayLabels[item.day] || "Extra"}) • ${item.time}</span>
               <div class="flex gap-1">
                 <button onclick="moveItin(${idx},-1)" class="px-2 py-0.5 rounded bg-white/10 text-xs">↑</button>
                 <button onclick="moveItin(${idx},1)" class="px-2 py-0.5 rounded bg-white/10 text-xs">↓</button>
@@ -807,6 +903,57 @@
           </div>
         `).join("");
       }
+    }
+
+    function toggleVotePlace(id) {
+      const p = state.places.find(x => x.id === id);
+      if (!p) return;
+      p.voters = p.voters || [];
+      if (p.voters.includes(state.currentUserId)) {
+        p.voters = p.voters.filter(u => u !== state.currentUserId);
+      } else {
+        p.voters.push(state.currentUserId);
+      }
+      p.votes = p.voters.length;
+      saveLocal(); renderExplore();
+    }
+
+    function toggleFinalizePlace(id) {
+      const p = state.places.find(x => x.id === id);
+      if (!p) return;
+      p.finalized = !p.finalized;
+      p.status = p.finalized ? "Finalized" : "Shortlisted";
+      saveLocal(); renderExplore();
+      showBanner(`${p.name} ${p.finalized ? "finalized for the trip" : "moved back to voting"}`, "success");
+    }
+
+    function removePlace(id) {
+      const p = state.places.find(x => x.id === id);
+      if (!p || !confirm(`Remove suggested place "${p.name}"?`)) return;
+      state.places = state.places.filter(x => x.id !== id);
+      saveLocal(); renderExplore();
+    }
+
+    function assignPlaceToDay(placeId, dayNum) {
+      if (!dayNum) return;
+      const p = state.places.find(x => x.id === placeId);
+      if (!p) return;
+      p.finalized = true;
+      p.status = "Finalized";
+      state.itinerary.push({
+        id: "d-" + Date.now(),
+        day: Number(dayNum),
+        time: "Flexible",
+        dest: p.name,
+        activity: `Finalized stop (${p.location})`,
+        food: "TBD",
+        travel: p.time || "Scooty est.",
+        spend: p.spend || "₹0",
+        notes: `Voted by ${p.voters?.length || p.votes || 0}/6`
+      });
+      saveLocal();
+      showBanner(`Added "${p.name}" to Day ${dayNum} & finalized`, "success");
+      setExploreSub("itinerary");
     }
 
     function votePlace(id) {
@@ -848,7 +995,7 @@
       const location = String(fd.get("location")).trim();
       const extra = String(fd.get("extra") || "Estimated").trim();
       if (activeExploreSub === "places") {
-        state.places.push({ id: "p-" + Date.now(), name, location, dist: "Est.", time: "Scooty est.", hours: "Unverified", fee: "Est.", spend: extra, priority: "Optional", status: "Shortlisted", votes: 1 });
+        state.places.push({ id: "p-" + Date.now(), name, location, dist: "Est.", time: "Scooty est.", hours: "Unverified", fee: "Est.", spend: extra, priority: "Optional", status: "Shortlisted", votes: 1, voters: [state.currentUserId], suggestedBy: getMember(state.currentUserId).name, finalized: false });
       } else if (activeExploreSub === "activities") {
         state.activities.push({ id: "a-" + Date.now(), name, category: "Experiences", location, price: extra, duration: "2 hrs", votes: 1, status: "Shortlisted" });
       } else if (activeExploreSub === "food") {
